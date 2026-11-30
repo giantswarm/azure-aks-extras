@@ -4,13 +4,44 @@ metadata:
   name: metrics-server
   namespace: kube-system
 spec:
-  egress:
-    - toEntities:
-        - kube-apiserver
-        - cluster
   endpointSelector:
     matchLabels:
       k8s-app: metrics-server
+  egress:
+  {{- with .Values.metricsServer.ciliumNetworkPolicy.egress }}
+    {{- toYaml . | nindent 4 }}
+  {{- else }}
+    # Watches nodes and pods.
+    - toEntities:
+        - kube-apiserver
+    # Scrapes the resource metrics of every kubelet.
+    - toEntities:
+        - host
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "10250"
+              protocol: TCP
+  {{- end }}
   ingress:
+  {{- with .Values.metricsServer.ciliumNetworkPolicy.ingress }}
+    {{- toYaml . | nindent 4 }}
+  {{- else }}
+    # The API server serves the metrics API through the Konnectivity agent, which runs with hostNetwork on BYO CNI
+    # clusters and as a regular pod otherwise. On AKS the kube-apiserver entity does not match this ingress.
     - fromEntities:
-        - cluster
+        - host
+        - remote-node
+      toPorts:
+        - ports:
+            - port: {{ .Values.metricsServer.port | quote }}
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            app: konnectivity-agent
+      toPorts:
+        - ports:
+            - port: {{ .Values.metricsServer.port | quote }}
+              protocol: TCP
+  {{- end }}

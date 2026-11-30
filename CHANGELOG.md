@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Add network policies for the Microsoft Defender for Containers pods in `kube-system`.
 
+### Changed
+
+- Narrow the CoreDNS and metrics-server network policies to the flows each component needs, and make them configurable.
+
 ## [0.1.0] - 2026-06-12
 
 ### Added

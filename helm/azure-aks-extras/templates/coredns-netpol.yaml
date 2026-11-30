@@ -1,31 +1,69 @@
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
   name: coredns
   namespace: kube-system
 spec:
-  podSelector:
-    matchExpressions:
-      - key: k8s-app
-        operator: In
-        values:
-          - kube-dns
-          - coredns-autoscaler
-  ingress:
-    - ports:
-        - port: 1053
-          protocol: UDP
-        - port: 1053
-          protocol: TCP
-        - port: 53
-          protocol: UDP
-        - port: 53
-          protocol: TCP
-    - ports:
-        - port: 9153
-          protocol: TCP
+  endpointSelector:
+    matchLabels:
+      k8s-app: kube-dns
   egress:
+  {{- with .Values.coredns.ciliumNetworkPolicy.egress }}
+    {{- toYaml . | nindent 4 }}
+  {{- else }}
+    # Watches Services, EndpointSlices and Pods to answer cluster.local queries.
+    - toEntities:
+        - kube-apiserver
+    # Forwards every other query to the upstream resolvers from the node's resolv.conf.
+    - toCIDR:
+        {{- toYaml .Values.coredns.ciliumNetworkPolicy.upstreamDNSCIDRs | nindent 8 }}
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+  {{- end }}
+  ingress:
+  {{- with .Values.coredns.ciliumNetworkPolicy.ingress }}
+    {{- toYaml . | nindent 4 }}
+  {{- else }}
+    # Every pod and node in the cluster resolves names through CoreDNS.
+    - fromEntities:
+        - all
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+            - port: {{ .Values.coredns.ports.dns.targetPort | quote }}
+              protocol: UDP
+            - port: {{ .Values.coredns.ports.dns.targetPort | quote }}
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            app.kubernetes.io/name: alloy
+            app.kubernetes.io/instance: alloy-metrics
+      toPorts:
+        - ports:
+            - port: {{ .Values.coredns.ports.prometheus | quote }}
+              protocol: TCP
+  {{- end }}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: coredns-autoscaler
+  namespace: kube-system
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s-app: coredns-autoscaler
+  egress:
+    # Reads the node count and scales the CoreDNS deployment.
+    - toEntities:
+        - kube-apiserver
+  ingress:
     - {}
-  policyTypes:
-    - Egress
-    - Ingress
