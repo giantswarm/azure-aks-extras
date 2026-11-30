@@ -29,3 +29,21 @@ coredns:
 
   # Uncomment and define `additionalLocalZones` to add additional local zones to CoreDNS config
   # additionalLocalZones: []
+
+  ciliumNetworkPolicy:
+    # Upstream resolvers CoreDNS forwards to. The default is the Azure DNS address; clusters with custom VNet DNS servers need theirs.
+    upstreamDNSCIDRs:
+      - 168.63.129.16/32
+    # Replaces the default egress rules when set.
+    egress: []
+    # Replaces the default ingress rules when set.
+    ingress: []
+
+metricsServer:
+  # Secure port of the AKS-managed metrics-server.
+  port: 4443
+  ciliumNetworkPolicy:
+    # Replaces the default egress rules when set.
+    egress: []
+    # Replaces the default ingress rules when set.
+    ingress: []
