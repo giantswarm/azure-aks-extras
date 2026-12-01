@@ -50,6 +50,23 @@ spec:
         - ports:
             - port: {{ .Values.coredns.ports.prometheus | quote }}
               protocol: TCP
+    # The AKS control plane scrapes CoreDNS metrics through the Konnectivity agent, which runs with hostNetwork on
+    # BYO CNI clusters and as a regular pod otherwise.
+    - fromEntities:
+        - host
+        - remote-node
+      toPorts:
+        - ports:
+            - port: {{ .Values.coredns.ports.prometheus | quote }}
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            app: konnectivity-agent
+      toPorts:
+        - ports:
+            - port: {{ .Values.coredns.ports.prometheus | quote }}
+              protocol: TCP
   {{- end }}
 ---
 apiVersion: cilium.io/v2
