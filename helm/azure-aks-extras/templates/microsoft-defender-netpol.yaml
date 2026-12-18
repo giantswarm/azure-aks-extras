@@ -1,0 +1,55 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: microsoft-defender-publisher
+  namespace: kube-system
+  labels:
+    {{- include "labels.common" . | nindent 4 }}
+spec:
+  description: Microsoft Defender for Containers publisher, deployed by AKS when the add-on is enabled.
+  endpointSelector:
+    matchLabels:
+      app: defender
+  egress:
+    - toEntities:
+        - kube-apiserver
+    # Defender API, Log Analytics and Entra ID
+    - toEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+  ingress:
+    - {}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: microsoft-defender-admission-controller
+  namespace: kube-system
+  labels:
+    {{- include "labels.common" . | nindent 4 }}
+spec:
+  description: Microsoft Defender for Containers admission controller, deployed by AKS when the add-on is enabled.
+  endpointSelector:
+    matchLabels:
+      app: defender-admission-controller
+  egress:
+    - toEntities:
+        - kube-apiserver
+    # Defender API and Entra ID
+    - toEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+  ingress:
+    # On AKS the API server reaches webhooks through the worker nodes, so the kube-apiserver entity does not match.
+    - fromEntities:
+        - cluster
+      toPorts:
+        - ports:
+            - port: "8443"
+              protocol: TCP
