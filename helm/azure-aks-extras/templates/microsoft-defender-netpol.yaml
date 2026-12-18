@@ -9,7 +9,7 @@ spec:
   description: Microsoft Defender for Containers sensor (publisher and collector-misc; the host-network collector is not affected), deployed by AKS when the add-on is enabled.
   endpointSelector:
     matchLabels:
-      app: defender
+      app.kubernetes.io/name: defender-k8s-sensor
   egress:
     - toEntities:
         - kube-apiserver
@@ -34,7 +34,7 @@ spec:
   description: Microsoft Defender for Containers admission controller, deployed by AKS when the add-on is enabled.
   endpointSelector:
     matchLabels:
-      app: defender-admission-controller
+      app.kubernetes.io/name: defender-admission-controller
   egress:
     - toEntities:
         - kube-apiserver
