@@ -1,12 +1,12 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: microsoft-defender-publisher
+  name: microsoft-defender-sensor
   namespace: kube-system
   labels:
     {{- include "labels.common" . | nindent 4 }}
 spec:
-  description: Microsoft Defender for Containers publisher, deployed by AKS when the add-on is enabled.
+  description: Microsoft Defender for Containers sensor (publisher and collector-misc; the host-network collector is not affected), deployed by AKS when the add-on is enabled.
   endpointSelector:
     matchLabels:
       app: defender
